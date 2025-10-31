@@ -1,5 +1,6 @@
-# Python-specific
+venv/
 __pycache__/
-
-# Environment variables
+*.pyc
 .env
+.DS_Store
+*.swp

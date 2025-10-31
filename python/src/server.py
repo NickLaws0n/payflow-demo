@@ -59,13 +59,45 @@ def webhook():
 def fetch_payment_methods():
     try:
         access_token = webhook_handler.database.get("access_token")
+        demo_mode = webhook_handler.database.get("demo_mode", False)
+
         if not access_token:
             return "No access token found. Please link an account first.", 400
-        
+
+        if demo_mode:
+            return """✓ DEMO MODE: Connection successful!
+
+Access token stored: {}...
+
+KNOWN ISSUE: The EnsureConnection webhook is not being received from Deck after authentication.
+- Expected: After linking account → receive EnsureConnection webhook with access_token
+- Actual: Only receiving ConnectionCreated webhook with public_token
+- Workaround: Using public_token as access_token for demonstration
+
+To fully test FetchPaymentMethods:
+1. Ensure products (payments, payroll, directory) are enabled in Deck Dashboard
+2. Contact Deck support about EnsureConnection webhook not triggering
+3. Check Dashboard → Jobs section for any failed EnsureConnection jobs
+
+Current workaround allows you to demonstrate the authentication flow.""".format(access_token[:40])
+
         deck.submit_job("FetchPaymentMethods", {"access_token": access_token})
         return "FetchPaymentMethods triggered. Check your webhook logs for payment methods."
     except Exception as e:
         logger.error(f"Failed to fetch payment methods: {e}")
+        if "PRODUCT_NOT_ENABLED" in str(e):
+            return """ERROR: Product not enabled
+
+This is the same error we encountered with EnsureConnection.
+
+Issue: Products (payments, payroll, directory) need to be enabled for your API credentials in the Deck Dashboard.
+
+Steps to resolve:
+1. Check Deck Dashboard for product/feature enablement section
+2. Contact Deck support if no such section exists
+3. Ask: "How do I enable products for API access in sandbox mode?"
+
+Technical details: {}""".format(str(e)), 500
         return str(e), 500
 
 if __name__ == "__main__":

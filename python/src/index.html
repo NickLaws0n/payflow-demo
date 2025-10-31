@@ -1,55 +1,569 @@
 <!DOCTYPE html>
 <html lang="en">
-
-  <head>
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Link SDK Demo</title>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
-    <style>
-      .btn-demo {
-        position: sticky;
-        top: 16px;
-        width: auto;
-      }
-
-      .js-events {
-        margin-top: 28px;
-        max-height: 55vh;
-      }
-    </style>
-  </head>
-
-  <body>
-    <main class="container">
-      <hgroup>
-        <h1><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="64"> Deck Quickstart</h1>
-        <p>
-          This is a minimal app that implements Deck using a very basic HTML/vanilla JS frontend with a Flask/Python
-          backend.
-        </p>
-      </hgroup>
-      
-      <p>1. Click "Link Account" and go through the widget. This will submit an access token to your webhook.</p>
-
-      <p><button class="btn-demo" onClick="startLink(event)">Link Account</button></p>
-      <p>2. Confirm in your application logs that an access token was received. </p>
-
-      <pre>
-
-  ✓ Updated database:  { access_token: '&lt;access_token&gt;' }
-      </pre>
-        
-      <p>3. Click "Fetch Payment Methods" to retrieve the payment methods associated with the linked account.</p>
-      <a role="button" href="/api/fetch_payment_methods" class="outline" target="_blank">Fetch Payment Methods</a>
-
-      <pre class="js-events"></pre>
-    </main>
-
+    <title>PayFlow - Employee Self-Service Portal</title>
     <script src="https://link.deck.co/link-initialize.js"></script>
-    <script src="index.js"></script>
-  </body>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: #f6f9fc;
+            min-height: 100vh;
+            padding: 0;
+            color: #1a1f36;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #e3e8ee;
+            padding: 20px 0;
+            margin-bottom: 40px;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 600;
+            color: #635bff;
+            letter-spacing: -0.02em;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #8898aa;
+        }
+
+        .status-indicator.connected {
+            background: #00d924;
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: #6b7c93;
+            font-weight: 500;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: #635bff;
+            color: white;
+            box-shadow: 0 1px 3px rgba(99, 91, 255, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: #5851df;
+            box-shadow: 0 2px 5px rgba(99, 91, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: white;
+            border: 1px solid #e3e8ee;
+            color: #635bff;
+        }
+
+        .btn-secondary:hover {
+            border-color: #635bff;
+            background: #f6f9fc;
+        }
+
+        .welcome-section {
+            background: white;
+            padding: 80px 60px;
+            border-radius: 8px;
+            border: 1px solid #e3e8ee;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .welcome-section h1 {
+            font-size: 40px;
+            margin-bottom: 16px;
+            color: #1a1f36;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+        }
+
+        .welcome-section p {
+            font-size: 18px;
+            color: #6b7c93;
+            margin-bottom: 48px;
+            line-height: 1.6;
+        }
+
+        .pain-points {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin: 48px 0;
+            text-align: left;
+        }
+
+        .pain-point {
+            padding: 24px;
+            background: #f6f9fc;
+            border-radius: 6px;
+            border: 1px solid #e3e8ee;
+        }
+
+        .pain-point h3 {
+            font-size: 15px;
+            margin-bottom: 8px;
+            color: #1a1f36;
+            font-weight: 600;
+        }
+
+        .pain-point p {
+            font-size: 14px;
+            color: #6b7c93;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .dashboard {
+            display: none;
+        }
+
+        .dashboard.active {
+            display: block;
+        }
+
+        .demo-notice {
+            background: #fffbea;
+            border: 1px solid #f5d90a;
+            padding: 16px 20px;
+            border-radius: 6px;
+            margin-bottom: 32px;
+            text-align: center;
+            font-size: 14px;
+            color: #6b5b00;
+        }
+
+        .demo-notice strong {
+            font-weight: 600;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px;
+            border-radius: 8px;
+            border: 1px solid #e3e8ee;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1f36;
+        }
+
+        .stat-card {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #8898aa;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 40px;
+            font-weight: 600;
+            color: #1a1f36;
+            margin: 12px 0;
+            letter-spacing: -0.02em;
+        }
+
+        .stat-sublabel {
+            font-size: 14px;
+            color: #6b7c93;
+            margin-top: 8px;
+        }
+
+        .paystub {
+            border-bottom: 1px solid #e3e8ee;
+            padding: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .paystub:first-child {
+            padding-top: 0;
+        }
+
+        .paystub:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .paystub-date {
+            font-weight: 500;
+            color: #1a1f36;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .paystub-period {
+            font-size: 13px;
+            color: #8898aa;
+        }
+
+        .paystub-amount {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1f36;
+        }
+
+        .deduction-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid #e3e8ee;
+        }
+
+        .deduction-item:first-child {
+            padding-top: 0;
+        }
+
+        .deduction-item:last-child {
+            border-bottom: none;
+        }
+
+        .deduction-label {
+            color: #6b7c93;
+            font-size: 14px;
+        }
+
+        .deduction-amount {
+            font-weight: 500;
+            color: #1a1f36;
+            font-size: 14px;
+        }
+
+        .document {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px;
+            background: #f6f9fc;
+            border: 1px solid #e3e8ee;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            transition: all 0.15s ease;
+        }
+
+        .document:hover {
+            border-color: #c8d1dc;
+            background: #f0f4f8;
+        }
+
+        .document-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .document-icon {
+            width: 40px;
+            height: 40px;
+            background: #635bff;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .document-name {
+            font-weight: 500;
+            color: #1a1f36;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .document-size {
+            font-size: 12px;
+            color: #8898aa;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e3e8ee;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #635bff;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #e3e8ee;
+            color: #6b7c93;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            .welcome-section {
+                padding: 60px 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">PayFlow</div>
+            <div class="connection-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span class="status-text" id="statusText">Not Connected</span>
+                <button class="btn btn-primary" id="connectBtn" onclick="startLink(event)">
+                    Connect ADP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div class="welcome-section" id="welcomeSection">
+            <h1>Your employee portal, simplified</h1>
+            <p>Connect your ADP account to access pay stubs, tax documents, and benefits in one unified dashboard</p>
+
+            <div class="pain-points">
+                <div class="pain-point">
+                    <h3>Instant pay access</h3>
+                    <p>View all pay stubs and earnings history without multiple logins</p>
+                </div>
+                <div class="pain-point">
+                    <h3>Tax documents</h3>
+                    <p>Download W-2s and 1099s whenever you need them</p>
+                </div>
+                <div class="pain-point">
+                    <h3>PTO tracking</h3>
+                    <p>Monitor your vacation and sick day balances in real-time</p>
+                </div>
+                <div class="pain-point">
+                    <h3>Deduction clarity</h3>
+                    <p>Understand exactly where each paycheck dollar is allocated</p>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="startLink(event)" style="font-size: 15px; padding: 12px 28px;">
+                Connect ADP account
+            </button>
+        </div>
+
+        <div class="dashboard" id="dashboard">
+            <div class="demo-notice">
+                <strong>⚠️ Demo Mode:</strong> This shows what your real data would look like once the Deck EnsureConnection webhook is working. Real pay stubs, W-2s, and deductions will appear here.
+            </div>
+
+            <div class="grid-3">
+                <div class="card stat-card">
+                    <div class="stat-label">PTO Balance</div>
+                    <div class="stat-value">18.5</div>
+                    <div class="stat-sublabel">Days Available</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 74%"></div>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">YTD Earnings</div>
+                    <div class="stat-value">$87.2K</div>
+                    <div class="stat-sublabel">Through Nov 2025</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">Next Payday</div>
+                    <div class="stat-value">Nov 15</div>
+                    <div class="stat-sublabel">In 14 days</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Recent pay stubs</div>
+                        <button class="btn btn-secondary" onclick="fetchPaymentMethods()">Sync</button>
+                    </div>
+                    <div class="paystub">
+                        <div>
+                            <div class="paystub-date">October 31, 2025</div>
+                            <div class="paystub-period">Pay Period: Oct 16 - Oct 31</div>
+                        </div>
+                        <div class="paystub-amount">$3,846.15</div>
+                    </div>
+                    <div class="paystub">
+                        <div>
+                            <div class="paystub-date">October 15, 2025</div>
+                            <div class="paystub-period">Pay Period: Oct 1 - Oct 15</div>
+                        </div>
+                        <div class="paystub-amount">$3,846.15</div>
+                    </div>
+                    <div class="paystub">
+                        <div>
+                            <div class="paystub-date">September 30, 2025</div>
+                            <div class="paystub-period">Pay Period: Sep 16 - Sep 30</div>
+                        </div>
+                        <div class="paystub-amount">$3,846.15</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Deductions</div>
+                    </div>
+                    <div class="deduction-item">
+                        <span class="deduction-label">Federal Tax</span>
+                        <span class="deduction-amount">$692.31</span>
+                    </div>
+                    <div class="deduction-item">
+                        <span class="deduction-label">State Tax</span>
+                        <span class="deduction-amount">$192.31</span>
+                    </div>
+                    <div class="deduction-item">
+                        <span class="deduction-label">Social Security</span>
+                        <span class="deduction-amount">$238.46</span>
+                    </div>
+                    <div class="deduction-item">
+                        <span class="deduction-label">Medicare</span>
+                        <span class="deduction-amount">$55.77</span>
+                    </div>
+                    <div class="deduction-item">
+                        <span class="deduction-label">401(k) (6%)</span>
+                        <span class="deduction-amount">$230.77</span>
+                    </div>
+                    <div class="deduction-item">
+                        <span class="deduction-label">Health Insurance</span>
+                        <span class="deduction-amount">$125.00</span>
+                    </div>
+                    <div class="deduction-item" style="border-top: 2px solid #e3e8ee; margin-top: 16px; padding-top: 16px;">
+                        <span class="deduction-label" style="font-weight: 600; color: #1a1f36;">Net Pay</span>
+                        <span class="deduction-amount" style="font-size: 16px; font-weight: 600;">$3,846.15</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Tax documents</div>
+                </div>
+                <div class="document">
+                    <div class="document-info">
+                        <div class="document-icon">W2</div>
+                        <div>
+                            <div class="document-name">W-2 Form 2024</div>
+                            <div class="document-size">Tax Year 2024 • 156 KB</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary">Download</button>
+                </div>
+                <div class="document">
+                    <div class="document-info">
+                        <div class="document-icon">W2</div>
+                        <div>
+                            <div class="document-name">W-2 Form 2023</div>
+                            <div class="document-size">Tax Year 2023 • 149 KB</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary">Download</button>
+                </div>
+                <div class="document">
+                    <div class="document-info">
+                        <div class="document-icon">1099</div>
+                        <div>
+                            <div class="document-name">1099-MISC 2024</div>
+                            <div class="document-size">Miscellaneous Income • 98 KB</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary">Download</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="index.js"></script>
+</body>
 </html>

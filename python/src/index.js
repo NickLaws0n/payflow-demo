@@ -1,4 +1,4 @@
-(function linkSdkIIFE(context) {
+(function payflowApp(context) {
   const server = {
     _api: "", // localhost
     _headers: {
@@ -10,50 +10,79 @@
         method: "POST",
         headers: this._headers,
       });
-
       return response.json();
     },
   };
 
-  function logEvent(eventText) {
-    const timestamp = new Date().toLocaleTimeString();
-    let eventsElement = document.querySelector(".js-events");
-    eventsElement.textContent += `[${timestamp}] ${eventText}\n`;
+  function updateConnectionStatus(connected) {
+    const statusIndicator = document.getElementById('statusIndicator');
+    const statusText = document.getElementById('statusText');
+    const connectBtn = document.getElementById('connectBtn');
+    const welcomeSection = document.getElementById('welcomeSection');
+    const dashboard = document.getElementById('dashboard');
 
-    // Auto-scroll to the bottom with smooth behavior
-    eventsElement.scrollTo({
-      top: eventsElement.scrollHeight,
-      behavior: "smooth",
-    });
+    if (connected) {
+      statusIndicator.classList.add('connected');
+      statusText.textContent = 'Connected to ADP';
+      connectBtn.style.display = 'none';
+      welcomeSection.style.display = 'none';
+      dashboard.classList.add('active');
+    } else {
+      statusIndicator.classList.remove('connected');
+      statusText.textContent = 'Not Connected';
+      connectBtn.style.display = 'block';
+      welcomeSection.style.display = 'block';
+      dashboard.classList.remove('active');
+    }
   }
 
   async function startLink(event) {
     const button = event.target || {};
     button.disabled = true;
 
-    const { link_token: token } = await server.createToken();
+    try {
+      const { link_token: token } = await server.createToken();
 
-    const handler = Deck.create({
-      token,
-      // A single source can be specified, this will skip the source select screen.
-      // For the skip to work, make sure that the source specified here would appear normally on the source select screen.
-      // source_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-      onExit() {
-        logEvent("onExit()");
-        button.disabled = false;
-      },
-      onError() {
-        logEvent("onError()");
-        button.disabled = false;
-      },
-      async onSuccess() {
-        logEvent("onSuccess()");
-        button.disabled = false;
-      },
-    });
+      const handler = Deck.create({
+        token,
+        onExit() {
+          console.log("User exited");
+          button.disabled = false;
+        },
+        onError(error) {
+          console.error("Deck error:", error);
+          alert("Connection error. Please try again.");
+          button.disabled = false;
+        },
+        async onSuccess() {
+          console.log("Connection successful!");
+          // Wait a moment for the webhook to process
+          setTimeout(() => {
+            updateConnectionStatus(true);
+          }, 1000);
+        },
+      });
 
-    handler.open();
+      handler.open();
+    } catch (error) {
+      console.error("Failed to create link token:", error);
+      alert("Failed to initialize connection. Please try again.");
+      button.disabled = false;
+    }
+  }
+
+  async function fetchPaymentMethods() {
+    try {
+      const response = await fetch('/api/fetch_payment_methods');
+      const text = await response.text();
+
+      // Show result in an alert (or you could create a modal)
+      alert(text);
+    } catch (error) {
+      alert("Error fetching payment methods: " + error.message);
+    }
   }
 
   context.startLink = startLink;
+  context.fetchPaymentMethods = fetchPaymentMethods;
 })(window);
